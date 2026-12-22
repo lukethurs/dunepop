@@ -98,7 +98,7 @@ dialog .row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;ma
 <dialog id="dWin"><h2 id="wT">Something's buried</h2><p id="wP">Rub the sand away to see what it is.</p><div id="pit"><div id="find"></div><canvas id="dust" width="300" height="300"></canvas></div><div class="row"><button id="brush">Brush off</button><button id="share">Copy score</button><button id="wHome" hidden>Home</button><button id="next" class="go">Next</button></div></dialog>
 <dialog id="dToday"><h2 id="tH"></h2><div class="days" id="days"></div><p id="tR"></p><div id="goals"></div><p id="tG"></p><div class="row"><button data-x class="go">Let's go</button></div></dialog>
 <dialog id="dFinds"><h2>Your finds</h2><p id="fP"></p><div id="grid"></div><div class="row"><button data-x>Close</button></div></dialog>
-<dialog id="dShop"><h2>Shop</h2><p>Preview with sample prices. Nothing is charged, so try them all.</p><div id="items"></div><p>Mystery finds only come from playing. They are never sold.</p><div class="row"><button data-x>Close</button></div></dialog>
+<dialog id="dShop"><h2>Shop</h2><p id="sM" role="status"></p><div id="items"></div><p>Mystery finds only come from playing. They are never sold.</p><div class="row" id="sR" hidden><button id="restore">Restore</button><button id="code" hidden>Copy my code</button></div><div class="row"><button data-x>Close</button></div></dialog>
 <script data-goatcounter="https://dunepop.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
 {
@@ -118,7 +118,7 @@ const FIND=[
 ["Queen's crown",2,`<path fill="#ffc414" ${OUT} d="M12 80 8 30l24 20 18-34 18 34 24-20-4 50z"/><g ${OUT}><circle cx="50" cy="66" r="7" fill="#d6336c"/><circle cx="28" cy="67" r="5" fill="#35b7bd"/><circle cx="72" cy="67" r="5" fill="#35b7bd"/></g>`]];
 const TIER=['Common','Uncommon','Rare'],art=i=>`<svg viewBox="0 0 100 100" role="img" aria-label="${FIND[i][0]}">${FIND[i][2]}</svg>`;
 const HOOKS=['One more pour','Wait for the last jar','You said one more level','Turn the sound on'];
-const SHOP=[['Sorbet sand','Soft, creamy colors','$2.99','sorbet'],['Reef sand','Deep ocean colors','$2.99','reef'],['Classic sand','The original set','Free','classic'],['Dunepop Plus','No ads, past dailies, every sand pack','$3.99 a month',null]];
+const SHOP=[['Sorbet sand','Soft, creamy colors','$2.99','sorbet'],['Reef sand','Deep ocean colors','$2.99','reef'],['Classic sand','The original set','Free','classic'],['Dunepop Plus','No ads, past dailies, every sand pack','Coming soon',null]];
 let S,jars=[],anim=[],drops=[],sparks=[],pos=[],sc=2,sel=-1,tip=null,hist=[],pours=0,extra=false,won=false,score=0,combo=0,lastP=0,shake=0,pops=[],rings=[],rush=null,bl=null,busyClip=null,rgb,cw=0,ch=0,last=0,found=0;
 const today=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dayNo=k=>{const[a,b,c]=k.split('-');return Math.round(Date.UTC(a,b-1,c)/864e5)};
@@ -330,12 +330,24 @@ $('jar').onclick=()=>{if(extra||won||anim.length)return;extra=true;const st=jars
 $('hint').onclick=()=>{if(won||anim.length)return;sound();const p=solve(jars.map(j=>j.a));p&&p.length?(sel=-1,tip=p[0],bell(hz(7),0,.12,.35),toast('Tap jar 1, then jar 2'),ui()):toast('No way through from here. Undo or add a jar.')};
 $('clip').onclick=e=>{e.stopPropagation();startClip()};
 $('finds').onclick=()=>{const n=Object.keys(S.finds).length;$('fP').textContent=`${n} of ${FIND.length} found. Every solve: 70% common, 24% uncommon, 6% rare.`;$('grid').innerHTML=FIND.map((f,i)=>`<div class="${S.finds[i]?'':'no'}">${art(i).replace(/aria-label="[^"]*"/,`aria-label="${S.finds[i]?f[0]:'Not found yet'}"`)}${S.finds[i]?f[0]:TIER[f[1]]}</div>`).join('');$('dFinds').showModal()};
-function shop(){$('items').innerHTML=SHOP.map(s=>`<div><span>${s[0]}, ${s[2]}<small>${s[1]}</small></span>${s[3]?`<button data-p="${s[3]}" aria-pressed="${S.pal==s[3]}">${S.pal==s[3]?'In use':'Try it'}</button>`:'<span>Sample</span>'}</div>`).join('')+REW.map(q=>{const ok=(S.maxStreak||0)>=q[0];return`<div><span>${q[1]} sand<small>${ok?'Earned':'Earn it'} with a ${q[0]}-day streak. Not for sale.</small></span>${ok?`<button data-p="${q[2]}" aria-pressed="${S.pal==q[2]}">${S.pal==q[2]?'In use':'Use it'}</button>`:'<span>Locked</span>'}</div>`}).join('')}
-$('shop').onclick=()=>{shop();$('dShop').showModal()};$('items').onclick=e=>{const p=e.target.dataset.p;if(!PAL[p])return;S.pal=p;palette();save();shop()};
+/* shop: opens for real only where the payment server answers; everywhere else packs are a free preview */
+let pay=null;const PAID=['sorbet','reef'],has=p=>!PAID.includes(p)||!S.live||!!(S.owned||{})[p],say=t=>$('sM').textContent=t;
+const api=async(u,o)=>{const r=await fetch('/api/'+u,o),d=await r.json();if(!r.ok)throw Error(d.error||'Something went wrong. Try again.');return d};
+const shopNote=()=>say(!S.live?'Preview with sample prices. Nothing is charged, so try them all.':pay&&pay.test?'TEST MODE. No real money is charged.':'Buy once and keep it. Stripe handles the payment.');
+async function openShop(){if(window.claude||!/^https?:$/.test(location.protocol))return;try{pay=await api('shop')}catch(e){pay=null}
+  if(pay&&pay.live&&!S.live){S.live=1;save()}if(!has(S.pal)){S.pal='classic';palette();save()}
+  const c=new URLSearchParams(location.search).get('paid');if(c){history.replaceState(null,'',location.pathname);await claim(c,true)}}
+async function claim(c,back){let m;try{const{item}=await api('verify?session='+encodeURIComponent(c));(S.owned??={})[item]=c;S.live=1;S.pal=item;palette();save();ev('bought-'+item);chime(660,880,990,1320);m=SHOP.find(q=>q[3]==item)[0]+(back?' is yours! Thank you. Copy your code to use it on another device.':' is back!')}catch(e){m=e.message}
+  shop();say(m);if(!$('dShop').open)$('dShop').showModal()}
+async function buy(p,b){b.disabled=true;ev('buy-tap-'+p);say('Opening checkout...');try{location.href=(await api('buy',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({item:p})})).url}catch(e){b.disabled=false;say(navigator.onLine?e.message:'You need to be online to buy.')}}
+$('restore').onclick=()=>{const c=(prompt('Paste your purchase code')||'').trim();if(c)c.split(/\s+/).reduce((q,k)=>q.then(()=>claim(k)),Promise.resolve())};
+$('code').onclick=()=>{const c=Object.values(S.owned||{});(navigator.clipboard?.writeText(c.join('\n'))||Promise.reject()).then(()=>say('Copied. Keep it somewhere safe.'),()=>say("Couldn't copy. Try again."))};
+function shop(){shopNote();$('sR').hidden=!S.live;$('code').hidden=!Object.keys(S.owned||{}).length;$('items').innerHTML=SHOP.map(s=>`<div><span>${s[0]}, ${has(s[3])&&S.live&&PAID.includes(s[3])?'yours':s[2]}<small>${s[1]}</small></span>${!s[3]?'<span>Soon</span>':has(s[3])?`<button data-p="${s[3]}" aria-pressed="${S.pal==s[3]}">${S.pal==s[3]?'In use':S.live?'Use it':'Try it'}</button>`:`<button class="go" data-b="${s[3]}">Buy ${s[2]}</button>`}</div>`).join('')+REW.map(q=>{const ok=(S.maxStreak||0)>=q[0];return`<div><span>${q[1]} sand<small>${ok?'Earned':'Earn it'} with a ${q[0]}-day streak. Not for sale.</small></span>${ok?`<button data-p="${q[2]}" aria-pressed="${S.pal==q[2]}">${S.pal==q[2]?'In use':'Use it'}</button>`:'<span>Locked</span>'}</div>`}).join('')}
+$('shop').onclick=()=>{shop();$('dShop').showModal()};$('items').onclick=e=>{const p=e.target.dataset.p,b=e.target.dataset.b;if(b)return buy(b,e.target);if(!PAL[p]||!has(p))return;S.pal=p;palette();save();shop()};
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{b.closest('dialog').close();if(atHome)homeUi()});
 
 function start(d){let o={};try{o=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-  S=Object.assign({level:1,mode:'lvl',snd:false,pal:'classic',finds:{},streak:0,maxStreak:0,saver:1,q:null,lastDay:'',game:null},o,d&&d.level?d:{});if(!S.v2){S.v2=1;S.snd=true}if(!PAL[S.pal])S.pal='classic';palette();resume();setHome(true);document.fonts?.ready.then(()=>atHome&&toySize());new ResizeObserver(()=>{if(jars.length)layout();if(atHome)toySize()}).observe(document.querySelector('main'));requestAnimationFrame(frame)}
+  S=Object.assign({level:1,mode:'lvl',snd:false,pal:'classic',finds:{},streak:0,maxStreak:0,saver:1,q:null,lastDay:'',game:null},o,d&&d.level?d:{});if(!S.v2){S.v2=1;S.snd=true}if(!PAL[S.pal])S.pal='classic';palette();resume();setHome(true);document.fonts?.ready.then(()=>atHome&&toySize());new ResizeObserver(()=>{if(jars.length)layout();if(atHome)toySize()}).observe(document.querySelector('main'));requestAnimationFrame(frame);openShop()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data??{});
 if(!window.claude&&/^https?:$/.test(location.protocol))navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }
