@@ -80,10 +80,11 @@ main{flex:1;position:relative;min-height:0}canvas{display:block}#c{position:abso
 #play #mL{background:#ffc414}#play #mD{background:#35d6cf}
 #today{width:min(400px,100%);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;margin-top:auto}#logo+p{margin-bottom:0!important}#tP{display:flex;gap:6px}#tP i,.days i{width:20px;height:20px;border-radius:50%;border:3px solid var(--ink);background:#fff}#tP i.f,.days i.f{background:#ffc414}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:14px 0 8px;font-size:14px}.days i{display:block;width:100%;max-width:38px;height:auto;aspect-ratio:1;margin:0 auto 3px}#goals div{text-align:left;padding:9px 0}#goals span{display:flex;justify-content:space-between;gap:10px}#goals u{display:block;height:14px;border:3px solid var(--ink);border-radius:9px;background:#fff;margin-top:5px;overflow:hidden}#goals b{display:block;height:100%;background:#35d6cf}
+#home>#get{position:absolute;top:12px;left:14px;z-index:2;background:#ffc414;padding:8px 16px}#gS{text-align:left;padding-left:26px;margin:10px 0 4px}#gS li{margin:9px 0}
 #more{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(400px,100%)}
 #wipe{position:fixed;inset:0;display:none;z-index:9;pointer-events:none;overflow:hidden}#wipe.on{display:flex}#wipe i{flex:1;margin-right:-1px;transform:translateY(-110%);animation:wipe .9s cubic-bezier(.5,0,.5,1) both}@keyframes wipe{40%,66%{transform:none}100%{transform:translateY(110%)}}
 </style>
-<section id="home" aria-label="Home"><canvas id="toy" aria-hidden="true"></canvas><h1 id="logo" class="big" aria-label="Dunepop"></h1><p>Touch anywhere to pour</p>
+<section id="home" aria-label="Home"><canvas id="toy" aria-hidden="true"></canvas><button id="get" hidden>Get the app</button><h1 id="logo" class="big" aria-label="Dunepop"></h1><p>Touch anywhere to pour</p>
 <button id="today"><span id="tT"></span><span id="tP"></span></button><div id="play"><button id="mB"><b>Blitz</b><small id="hB"></small></button><button id="mL"><b>Levels</b><small id="hL"></small></button><button id="mD"><b>Daily</b><small id="hD"></small></button></div>
 <div id="more"><button id="finds">Finds</button><button id="shop">Shop</button><button id="clip">Clip</button></div></section><div id="wipe" aria-hidden="true"></div>
 <style>
@@ -98,6 +99,7 @@ dialog .row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;ma
 <dialog id="dWin"><h2 id="wT">Something's buried</h2><p id="wP">Rub the sand away to see what it is.</p><div id="pit"><div id="find"></div><canvas id="dust" width="300" height="300"></canvas></div><div class="row"><button id="brush">Brush off</button><button id="share">Copy score</button><button id="wHome" hidden>Home</button><button id="next" class="go">Next</button></div></dialog>
 <dialog id="dToday"><h2 id="tH"></h2><div class="days" id="days"></div><p id="tR"></p><div id="goals"></div><p id="tG"></p><div class="row"><button data-x class="go">Let's go</button></div></dialog>
 <dialog id="dFinds"><h2>Your finds</h2><p id="fP"></p><div id="grid"></div><div class="row"><button data-x>Close</button></div></dialog>
+<dialog id="dGet"><h2>Get the app</h2><p>Free, full screen, and it works offline.</p><ol id="gS"></ol><div class="row"><button id="gL">Copy link</button><button data-x>Close</button></div></dialog>
 <dialog id="dShop"><h2>Shop</h2><p id="sM" role="status"></p><div id="items"></div><p>Mystery finds only come from playing. They are never sold.</p><p><a href="info.html" style="color:inherit">Help, refunds and privacy</a></p><div class="row" id="sR" hidden><button id="restore">Restore</button><button id="code" hidden>Copy my code</button></div><div class="row"><button data-x>Close</button></div></dialog>
 <script>var cameBack=new URLSearchParams(location.search).get('paid')||'';if(cameBack)history.replaceState(null,'',location.pathname)</script>
 <script data-goatcounter="https://dunepop.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -332,6 +334,14 @@ $('again').onclick=()=>{if(!won)begin()};
 $('jar').onclick=()=>{if(extra||won||anim.length)return;extra=true;const st=jars.map(j=>j.a);st.push([]);hist=[];reset(st,jars.map(j=>j.h));save();ui();toast('Extra jar added')};
 $('hint').onclick=()=>{if(won||anim.length)return;sound();const m=nextMove();m?(sel=-1,tip=m,bell(hz(7),0,.12,.35),toast('Tap jar 1, then jar 2'),ui()):toast('No way through from here. Undo or add a jar.')};
 $('clip').onclick=e=>{e.stopPropagation();startClip()};
+/* get the app: steps for whichever phone and browser this is */
+const appMode=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;let inst=null;
+$('get').hidden=appMode||!!window.claude;if(appMode)ev('opened-from-home-screen');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e});addEventListener('appinstalled',()=>{ev('app-added');$('get').hidden=true;if($('dGet').open)$('dGet').close()});
+$('get').onclick=async()=>{ev('get-app');if(inst){const i=inst;inst=null;i.prompt();return}
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||/Mac/.test(ua)&&navigator.maxTouchPoints>1,inApp=/FBAN|FBAV|Instagram|TikTok|musical_ly|Bytedance|Snapchat/i.test(ua);
+  $('gS').innerHTML=(ios?[...(inApp?['Tap <b>Copy link</b> below, then open <b>Safari</b> and paste it']:[]),'Tap <b>Share</b>, the square with the arrow','Scroll down and tap <b>Add to Home Screen</b>','Tap <b>Add</b>']:/Android/.test(ua)?[...(inApp?['Tap <b>Copy link</b> below, then open <b>Chrome</b> and paste it']:[]),'Tap the <b>\u22ee</b> menu','Tap <b>Add to Home screen</b> or <b>Install app</b>']:['Open this page on your phone','Tap <b>Get the app</b> there']).map(t=>`<li>${t}</li>`).join('');$('dGet').showModal()};
+$('gL').onclick=()=>{const b=$('gL');(navigator.clipboard?.writeText(location.origin+location.pathname)||Promise.reject()).then(()=>b.textContent='Copied',()=>b.textContent="Couldn't copy").then(()=>setTimeout(()=>b.textContent='Copy link',1600))};
 $('finds').onclick=()=>{const n=Object.keys(S.finds).length;$('fP').textContent=`${n} of ${FIND.length} found. Every solve: 70% common, 24% uncommon, 6% rare.`;$('grid').innerHTML=FIND.map((f,i)=>`<div class="${S.finds[i]?'':'no'}">${art(i).replace(/aria-label="[^"]*"/,`aria-label="${S.finds[i]?f[0]:'Not found yet'}"`)}${S.finds[i]?f[0]:TIER[f[1]]}</div>`).join('');$('dFinds').showModal()};
 /* shop: opens for real only where the payment server answers; everywhere else packs are a free preview */
 let pay=null;const PAID=['sorbet','reef'],has=p=>!PAID.includes(p)||!S.live||!!(S.owned||{})[p],say=t=>$('sM').textContent=t;
