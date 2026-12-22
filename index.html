@@ -98,7 +98,8 @@ dialog .row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;ma
 <dialog id="dWin"><h2 id="wT">Something's buried</h2><p id="wP">Rub the sand away to see what it is.</p><div id="pit"><div id="find"></div><canvas id="dust" width="300" height="300"></canvas></div><div class="row"><button id="brush">Brush off</button><button id="share">Copy score</button><button id="wHome" hidden>Home</button><button id="next" class="go">Next</button></div></dialog>
 <dialog id="dToday"><h2 id="tH"></h2><div class="days" id="days"></div><p id="tR"></p><div id="goals"></div><p id="tG"></p><div class="row"><button data-x class="go">Let's go</button></div></dialog>
 <dialog id="dFinds"><h2>Your finds</h2><p id="fP"></p><div id="grid"></div><div class="row"><button data-x>Close</button></div></dialog>
-<dialog id="dShop"><h2>Shop</h2><p id="sM" role="status"></p><div id="items"></div><p>Mystery finds only come from playing. They are never sold.</p><div class="row" id="sR" hidden><button id="restore">Restore</button><button id="code" hidden>Copy my code</button></div><div class="row"><button data-x>Close</button></div></dialog>
+<dialog id="dShop"><h2>Shop</h2><p id="sM" role="status"></p><div id="items"></div><p>Mystery finds only come from playing. They are never sold.</p><p><a href="info.html" style="color:inherit">Help, refunds and privacy</a></p><div class="row" id="sR" hidden><button id="restore">Restore</button><button id="code" hidden>Copy my code</button></div><div class="row"><button data-x>Close</button></div></dialog>
+<script>var cameBack=new URLSearchParams(location.search).get('paid')||'';if(cameBack)history.replaceState(null,'',location.pathname)</script>
 <script data-goatcounter="https://dunepop.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
 {
@@ -119,7 +120,7 @@ const FIND=[
 const TIER=['Common','Uncommon','Rare'],art=i=>`<svg viewBox="0 0 100 100" role="img" aria-label="${FIND[i][0]}">${FIND[i][2]}</svg>`;
 const HOOKS=['One more pour','Wait for the last jar','You said one more level','Turn the sound on'];
 const SHOP=[['Sorbet sand','Soft, creamy colors','$2.99','sorbet'],['Reef sand','Deep ocean colors','$2.99','reef'],['Classic sand','The original set','Free','classic'],['Dunepop Plus','No ads, past dailies, every sand pack','Coming soon',null]];
-let S,jars=[],anim=[],drops=[],sparks=[],pos=[],sc=2,sel=-1,tip=null,hist=[],pours=0,extra=false,won=false,score=0,combo=0,lastP=0,shake=0,pops=[],rings=[],rush=null,bl=null,busyClip=null,rgb,cw=0,ch=0,last=0,found=0;
+let S,jars=[],anim=[],drops=[],sparks=[],pos=[],sc=2,sel=-1,tip=null,plan=null,hist=[],pours=0,extra=false,won=false,score=0,combo=0,lastP=0,shake=0,pops=[],rings=[],rush=null,bl=null,busyClip=null,rgb,cw=0,ch=0,last=0,found=0;
 const today=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dayNo=k=>{const[a,b,c]=k.split('-');return Math.round(Date.UTC(a,b-1,c)/864e5)};
 const save=()=>{if(!busyClip)S.game={mode:S.mode,day:S.mode=='day'?today():0,level:S.level,j:jars.map(j=>j.a),pours,extra,h:jars.map(j=>j.h),score,combo,lastP};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -176,8 +177,10 @@ function sRise(d){duck(d);whoosh(0,d,300,7000,.2,true);for(let i=0;i<14;i++)bell
 function sJackpot(big=1){duck(1.6);thump(0,.8,190,.7);thump(.18,.5,120,.5);whoosh(0,.9,9000,700,.25);[0,2,3].forEach(n=>bell(hz(n),0,.12,2));[5,7,8,10,8,10,12,13,15].forEach((n,i)=>bell(hz(n),.08+i*.085,.17,1.1,i%2?.5:-.5));for(let i=0;i<16*big;i++)bell(hz(13+Math.random()*7|0),.5+i*.05,.045,.45,Math.random()*2-1)}
 
 /* moves */
-function pour(f,t){const A=jars[f],B=jars[t];if(A.busy||B.busy||!can(A.a,B.a))return false;tip=null;if(!busyClip)ev('first-pour');
-  if(bl&&!bl.go){bl.go=true;step=0;beat=0;crashDue=true}hist.push({j:jars.map(j=>j.a.slice()),score,combo,lastP});pours++;const c=A.a[A.a.length-1],m=Math.min(run(A.a),CAP-B.a.length);B.a.push(...A.a.splice(-m));
+const boardKey=()=>jars.map(j=>j.a.join('')).join('|');
+function nextMove(){if(!plan||plan.k!=boardKey())plan={k:boardKey(),m:solve(jars.map(j=>j.a))||[]};return plan.m[0]}
+function pour(f,t){const A=jars[f],B=jars[t];if(!A||!B||A.busy||B.busy||!can(A.a,B.a))return false;tip=null;if(!busyClip)ev('first-pour');
+  if(bl&&!bl.go){bl.go=true;step=0;beat=0;crashDue=true}hist.push({j:jars.map(j=>j.a.slice()),score,combo,lastP});pours++;const c=A.a[A.a.length-1],m=Math.min(run(A.a),CAP-B.a.length);B.a.push(...A.a.splice(-m));if(plan&&plan.m[0]&&plan.m[0][0]==f&&plan.m[0][1]==t){plan.m.shift();plan.k=boardKey()}
   if(calm){jars[f]=mk(A.a,A.h);jars[t]=mk(B.a,B.h);paint(jars[f]);paint(jars[t]);if(full(B.a))boom(t);finish()}
   else{A.busy=B.busy=1;const dir=pos[t].x+W*sc/2<cw/2?-1:1; // 1: held on the left, tips right
     const q=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=A.g[y*W+x];if(v&&(v-1>>2)===c)q.push([y-(dir>0?x:W-x)*.9,y*W+x])}
@@ -311,14 +314,14 @@ $('share').onclick=()=>{const sq=['🟥','🟨','🟦','🟩','🌸','🟪','�
 
 /* clip mode: plays itself for screen recording */
 let ct;
-function startClip(){if(anim.length)return toast('Let the sand land first');sound();save();bl=null;ui();busyClip={h:Math.random()*4|0};setHome(false);document.body.classList.add('clip');nextClip(true);setTimeout(()=>toast('Start your screen recording. Tap to stop.'),50)}
+function startClip(){if(wiping)return;if(anim.length)return toast('Let the sand land first');sound();save();bl=null;ui();busyClip={h:Math.random()*4|0};setHome(false);document.body.classList.add('clip');nextClip(true);setTimeout(()=>toast('Start your screen recording. Tap to stop.'),50)}
 function nextClip(first){if(!busyClip)return;$('cap').textContent=HOOKS[busyClip.h++%HOOKS.length];hist=[];pours=score=combo=lastP=0;reset(deal(Math.random()*1e9|0,5+(Math.random()*2|0)));const p=solve(jars.map(j=>j.a));let i=0;clearInterval(ct);let wait=first?14:5;ct=setInterval(()=>{if(wait-->0)return;if(i<p.length&&pour(...p[i])){i++;wait=1}if(i>=p.length)clearInterval(ct)},170)}
 function stopClip(){clearInterval(ct);busyClip=null;document.body.classList.remove('clip');resume();setHome(true)}
 document.querySelector('main').addEventListener('click',()=>{if(busyClip)stopClip()});
 addEventListener('keydown',e=>{if(busyClip&&e.key=='Escape')stopClip()});
 
 function resume(){const g=S.game;if(g&&S.mode!='blitz'&&g.mode==S.mode&&(g.mode=='day'?g.day==today():g.level==S.level)&&!done(g.j)){hist=[];pours=g.pours;extra=g.extra;score=g.score|0;combo=g.combo|0;lastP=g.lastP|0;reset(g.j,g.h||[]);ui()}else begin()}
-const enter=m=>wipe(()=>{setHome(false);ev('mode-'+{lvl:'levels',day:'daily',blitz:'blitz'}[m]);if(S.mode!=m||m=='blitz'){S.mode=m;begin()}else resume();if(m=='day')toast(S.lastDay==today()?`Solved today in ${S.dayPours} pours. Play it again for fun.`:'Everyone gets this same puzzle today')});
+const enter=m=>wipe(()=>{if(busyClip)stopClip();setHome(false);ev('mode-'+{lvl:'levels',day:'daily',blitz:'blitz'}[m]);if(S.mode!=m||m=='blitz'){S.mode=m;begin()}else resume();if(m=='day')toast(S.lastDay==today()?`Solved today in ${S.dayPours} pours. Play it again for fun.`:'Everyone gets this same puzzle today')});
 $('today').onclick=()=>{todayUi();$('dToday').showModal()};
 $('mL').onclick=()=>enter('lvl');$('mD').onclick=()=>enter('day');$('mB').onclick=()=>enter('blitz');
 $('back').onclick=()=>{if(won||anim.length)return;save();sel=-1;wipe(()=>{setHome(true)})};
@@ -327,7 +330,7 @@ $('snd').onclick=()=>{S.snd=!S.snd;sound();chime(660);save();ui()};
 $('undo').onclick=()=>{if(!hist.length||won)return;pours--;const u=hist.pop();({score,combo,lastP}=u);reset(u.j,jars.map(j=>j.h));save();ui()};
 $('again').onclick=()=>{if(!won)begin()};
 $('jar').onclick=()=>{if(extra||won||anim.length)return;extra=true;const st=jars.map(j=>j.a);st.push([]);hist=[];reset(st,jars.map(j=>j.h));save();ui();toast('Extra jar added')};
-$('hint').onclick=()=>{if(won||anim.length)return;sound();const p=solve(jars.map(j=>j.a));p&&p.length?(sel=-1,tip=p[0],bell(hz(7),0,.12,.35),toast('Tap jar 1, then jar 2'),ui()):toast('No way through from here. Undo or add a jar.')};
+$('hint').onclick=()=>{if(won||anim.length)return;sound();const m=nextMove();m?(sel=-1,tip=m,bell(hz(7),0,.12,.35),toast('Tap jar 1, then jar 2'),ui()):toast('No way through from here. Undo or add a jar.')};
 $('clip').onclick=e=>{e.stopPropagation();startClip()};
 $('finds').onclick=()=>{const n=Object.keys(S.finds).length;$('fP').textContent=`${n} of ${FIND.length} found. Every solve: 70% common, 24% uncommon, 6% rare.`;$('grid').innerHTML=FIND.map((f,i)=>`<div class="${S.finds[i]?'':'no'}">${art(i).replace(/aria-label="[^"]*"/,`aria-label="${S.finds[i]?f[0]:'Not found yet'}"`)}${S.finds[i]?f[0]:TIER[f[1]]}</div>`).join('');$('dFinds').showModal()};
 /* shop: opens for real only where the payment server answers; everywhere else packs are a free preview */
@@ -336,7 +339,7 @@ const api=async(u,o)=>{const r=await fetch('/api/'+u,o),d=await r.json();if(!r.o
 const shopNote=()=>say(!S.live?'Preview with sample prices. Nothing is charged, so try them all.':pay&&pay.test?'TEST MODE. No real money is charged.':'Buy once and keep it. Stripe handles the payment.');
 async function openShop(){if(window.claude||!/^https?:$/.test(location.protocol))return;try{pay=await api('shop')}catch(e){pay=null}
   if(pay&&pay.live&&!S.live){S.live=1;save()}if(!has(S.pal)){S.pal='classic';palette();save()}
-  const c=new URLSearchParams(location.search).get('paid');if(c){history.replaceState(null,'',location.pathname);await claim(c,true)}}
+  if(cameBack){const c=cameBack;cameBack='';await claim(c,true)}}
 async function claim(c,back){let m;try{const{item}=await api('verify?session='+encodeURIComponent(c));(S.owned??={})[item]=c;S.live=1;S.pal=item;palette();save();ev('bought-'+item);chime(660,880,990,1320);m=SHOP.find(q=>q[3]==item)[0]+(back?' is yours! Thank you. Copy your code to use it on another device.':' is back!')}catch(e){m=e.message}
   shop();say(m);if(!$('dShop').open)$('dShop').showModal()}
 async function buy(p,b){b.disabled=true;ev('buy-tap-'+p);say('Opening checkout...');try{location.href=(await api('buy',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({item:p})})).url}catch(e){b.disabled=false;say(navigator.onLine?e.message:'You need to be online to buy.')}}

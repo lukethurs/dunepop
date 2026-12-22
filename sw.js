@@ -11,6 +11,7 @@ self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET') return;
   if (r.mode === 'navigate') {
+    if (u.pathname.replace(/index\.html$/, '') !== new URL(self.registration.scope).pathname) return;
     e.respondWith(fetch(r).then(res => save(PAGE, res)).catch(() => caches.match(PAGE)));
   } else if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.match(r.url).then(hit => hit || fetch(r.url, { mode: 'cors', credentials: 'omit' }).then(res => save(r.url, res))));
