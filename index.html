@@ -13,6 +13,13 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Dunepop logo beside glass jars of colored sand in a desert">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#35b7bd">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dunepop">
 <meta name="claude:search" content="Dunepop is a playable phone puzzle game about sorting coloured sand. Tap one glass jar, then another, to pour real falling grains until every jar holds a single colour, then brush away sand to uncover a mystery find. It has levels, a daily puzzle with a streak, three daily goals, streak rewards, friend challenges, a 60-second Blitz mode against the clock, a collection, a preview shop, combos, hidden mystery sand, a swipe-the-gold bonus round, music that builds and an auto-playing clip mode for screen recording. It opens on a home screen where touching anywhere pours rainbow sand that piles on the buttons. It looks like a bright desert with glass jars on wooden shelves. Similar to water sort and sand puzzle games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@600;800&display=swap">
@@ -330,5 +337,6 @@ document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{b.closest('dialo
 function start(d){let o={};try{o=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
   S=Object.assign({level:1,mode:'lvl',snd:false,pal:'classic',finds:{},streak:0,maxStreak:0,saver:1,q:null,lastDay:'',game:null},o,d&&d.level?d:{});if(!S.v2){S.v2=1;S.snd=true}if(!PAL[S.pal])S.pal='classic';palette();resume();setHome(true);document.fonts?.ready.then(()=>atHome&&toySize());new ResizeObserver(()=>{if(jars.length)layout();if(atHome)toySize()}).observe(document.querySelector('main'));requestAnimationFrame(frame)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data??{});
+if(!window.claude&&/^https?:$/.test(location.protocol))navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }
 </script></body></html>

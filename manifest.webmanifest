@@ -1,0 +1,17 @@
+{
+  "name": "Dunepop",
+  "short_name": "Dunepop",
+  "description": "Pour the sand, sort the colors and dig up what's buried.",
+  "id": "./",
+  "start_url": "./?ref=homescreen",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#35b7bd",
+  "theme_color": "#35b7bd",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
