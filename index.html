@@ -421,7 +421,7 @@ addEventListener('keydown',e=>{if(busyClip&&e.key=='Escape')stopClip()});
 function resume(){const g=S.game;if(g&&S.mode!='blitz'&&g.mode==S.mode&&(g.mode=='day'?g.day==today():g.level==lv())&&!done(g.j)){pday=today();hist=[];pours=g.pours;extra=g.extra;score=g.score|0;combo=g.combo|0;lastP=g.lastP|0;reset(g.j,g.h||[]);ui()}else begin()}
 const enter=m=>wipe(()=>{if(busyClip)stopClip();setHome(false);ev('mode-'+{lvl:'levels',day:'daily',blitz:'blitz'}[m]);if(S.mode!=m||m=='blitz'){S.mode=m;begin()}else resume();if(m=='day'){const d=rec(pday);toast(d&&d.done?`Just for fun. Your time stays ${mmss(d.done)}`:d?'Welcome back. The clock kept going':'Clock starts on your first pour. Help adds 10 seconds')}});
 $('today').onclick=()=>{todayUi();$('dToday').showModal()};
-$('mL').onclick=()=>{if(S.level==1)return enter('lvl');openMap()};$('mD').onclick=()=>{const d=rec(today());d&&d.done?dayCard():enter('day')};$('mB').onclick=()=>enter('blitz');
+$('mL').onclick=()=>openMap();$('mD').onclick=()=>{const d=rec(today());d&&d.done?dayCard():enter('day')};$('mB').onclick=()=>enter('blitz');
 $('back').onclick=()=>{if(won||anim.length)return;save();sel=-1;wipe(()=>{setHome(true)})};
 $('wHome').onclick=()=>{$('dWin').close();thenPour(()=>wipe(()=>{if(S.mode=='day')S.mode='lvl';S.at=0;begin();setHome(true)}))};
 $('snd').onclick=()=>{S.snd=!S.snd;sound();chime(660);save();ui()};
