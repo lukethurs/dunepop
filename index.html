@@ -135,6 +135,9 @@ let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');c
 
 /* anonymous play counts: each event at most once per visit, and never in the way of the game */
 const seenEv=new Set,ev=(path,tries=0)=>{if(!tries){if(seenEv.has(path))return;seenEv.add(path)}const g=window.goatcounter;if(g&&g.count){try{g.count({path,title:path,event:true})}catch(e){}}else if(tries<10)setTimeout(ev,1000,path,tries+1)};
+/* do people come back? the first day played stays on this device; only the counts below are sent */
+function comeBack(isNew){const n=dayNo(today());if(isNew){S.first=n;ev('new-player')}if(S.seen===n)return;S.seen=n;const k=S.first?n-S.first:0;seenEv.delete('active-today');ev('active-today');if(k==1||k==3||k==7||k==30)ev('back-day-'+k);save()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&S&&!window.claude)comeBack()});
 /* puzzle logic */
 const run=a=>{let n=0;while(n<a.length&&a[a.length-1-n]===a[a.length-1])n++;return n};
 const full=a=>a.length==CAP&&run(a)==CAP;
@@ -395,7 +398,7 @@ $('shop').onclick=()=>{shop();$('dShop').showModal()};$('items').onclick=e=>{con
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{b.closest('dialog').close();if(atHome)homeUi()});
 
 function start(d){let o={};try{o=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-  S=Object.assign({level:1,mode:'lvl',snd:false,pal:'classic',finds:{},streak:0,maxStreak:0,saver:1,q:null,lastDay:'',game:null},o,d&&d.level?d:{});if(!S.v2){S.v2=1;S.snd=true}if(!PAL[S.pal])S.pal='classic';palette();resume();setHome(true);document.fonts?.ready.then(()=>atHome&&toySize());new ResizeObserver(()=>{if(jars.length)layout();if(atHome)toySize()}).observe(document.querySelector('main'));requestAnimationFrame(frame);readFriend();openShop()}
+  S=Object.assign({level:1,mode:'lvl',snd:false,pal:'classic',finds:{},streak:0,maxStreak:0,saver:1,q:null,lastDay:'',game:null},o,d&&d.level?d:{});if(!S.v2){S.v2=1;S.snd=true}if(!PAL[S.pal])S.pal='classic';palette();resume();setHome(true);document.fonts?.ready.then(()=>atHome&&toySize());new ResizeObserver(()=>{if(jars.length)layout();if(atHome)toySize()}).observe(document.querySelector('main'));requestAnimationFrame(frame);if(!window.claude)comeBack(!Object.keys(o).length);readFriend();openShop()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data??{});
 if(!window.claude&&/^https?:$/.test(location.protocol))navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }
