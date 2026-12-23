@@ -4,5 +4,7 @@
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
   "assets": { "directory": "./" },
+  "durable_objects": { "bindings": [{ "name": "PLAYERS", "class_name": "Player" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Player"] }],
   "observability": { "enabled": true }
 }
